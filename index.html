@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Control de LED IoT - UTN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Fuente moderna -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #8b5cf6;
+      --bg: #0b0f19;
+      --card-bg: rgba(17, 24, 39, 0.75);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --on-color: #10b981;
+      --on-glow: rgba(16, 185, 129, 0.5);
+      --off-color: #ef4444;
+      --off-glow: rgba(239, 68, 68, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+    }
+
+    header {
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(to right, #a78bfa, var(--primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* Tarjeta Principal */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 40px 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Indicador del LED */
+    .led-indicator {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      margin: 15px auto 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      transition: all 0.4s ease;
+      border: 3px solid var(--glass-border);
+    }
+
+    .led-off {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--off-color);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .led-on {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--on-color);
+      box-shadow: 0 0 30px var(--on-glow), inset 0 0 10px var(--on-glow);
+      border-color: var(--on-color);
+    }
+
+    .btn-container {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .btn {
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex: 1;
+    }
+
+    .btn-on {
+      background: var(--on-color);
+      color: #042f1a;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-on:hover {
+      background: #34d399;
+      transform: translateY(-2px);
+    }
+
+    .btn-off {
+      background: var(--off-color);
+      color: #450a0a;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-off:hover {
+      background: #f87171;
+      transform: translateY(-2px);
+    }
+
+    /* Estado de la Planilla */
+    .status-text {
+      margin-top: 25px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .highlight {
+      color: var(--primary);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>IoT LED Controller 💡</h1>
+      <p class="subtitle">UTN - Robótica y Programación</p>
+    </header>
+
+    <!-- TARJETA CONTROL -->
+    <div class="card">
+      <h3 style="font-weight: 600; font-size: 1.15rem; margin-bottom: 20px;">Estado del LED en la Planilla</h3>
+      
+      <!-- Indicador Visual -->
+      <div id="led" class="led-indicator led-off">OFF</div>
+      
+      <!-- Botones de Control -->
+      <div class="btn-container">
+        <button class="btn btn-on" onclick="cambiarEstado(1)">ENCENDER LED</button>
+        <button class="btn btn-off" onclick="cambiarEstado(0)">APAGAR LED</button>
+      </div>
+
+      <div class="status-text">
+        Última actualización: <span id="time" class="highlight">-</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Al cargar la página, consultamos el estado inicial
+    document.addEventListener('DOMContentLoaded', () => {
+      consultarEstadoActual();
+      
+      // Opcional: Sondeo automático cada 3 segundos para sincronizar con cambios externos
+      setInterval(consultarEstadoActual, 3000);
+    });
+
+    function consultarEstadoActual() {
+      // Llamada nativa a la función del archivo Código.gs
+      google.script.run
+        .withSuccessHandler((estado) => {
+          actualizarUI(estado);
+        })
+        .withFailureHandler((err) => {
+          console.error("Error al consultar:", err.message);
+        })
+        .getLedState();
+    }
+
+    function cambiarEstado(nuevoValor) {
+      // Modificar valor en la planilla de Google
+      google.script.run
+        .withSuccessHandler((estado) => {
+          actualizarUI(estado);
+        })
+        .withFailureHandler((err) => {
+          alert("Error de conexión: " + err.message);
+        })
+        .setLedState(nuevoValor);
+    }
+
+    function actualizarUI(estado) {
+      const ledDiv = document.getElementById('led');
+      const timeSpan = document.getElementById('time');
+      
+      if (estado === "1" || estado === 1) {
+        ledDiv.innerText = "ON";
+        ledDiv.className = "led-indicator led-on";
+      } else {
+        ledDiv.innerText = "OFF";
+        ledDiv.className = "led-indicator led-off";
+      }
+      
+      const ahora = new Date();
+      timeSpan.innerText = ahora.toLocaleTimeString();
+    }
+  </script>
+</body>
+</html>
