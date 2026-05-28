@@ -46,3 +46,6 @@ function setLedState(nuevoValor) {
     return "0";
   }
 }
+
+
+
